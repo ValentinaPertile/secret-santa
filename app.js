@@ -4,7 +4,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var KEY = 'secret-santa-organizador-v1';
   var CITIES = [['221', 'La Plata'], ['264', 'San Juan'], ['261', 'Mendoza'], ['299', 'Neuquén']];
-  var st = { ev: 'Secret Santa familiar', budget: '', date: '', area: '221', people: [], excl: [], draw: null, sent: {}, mode: 'link', tipClosed: false };
+  var st = { ev: 'Papá Noel secreto', budget: '', date: '', area: '221', people: [], excl: [], draw: null, sent: {}, mode: 'link', tipClosed: false };
   try { var saved = JSON.parse(localStorage.getItem(KEY)); if (saved && typeof saved === 'object') Object.assign(st, saved); } catch (e) {}
   var save = function () { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
@@ -20,7 +20,7 @@
     return l.join('\n');
   }
   function clean(t) { return t.replace(/\n{3,}/g, '\n\n').trim(); }
-  function ev() { return st.ev.trim() || 'Secret Santa'; }
+  function ev() { return st.ev.trim() || 'Papá Noel secreto'; }
   function inviteText() {
     var names = st.people.map(function (p) { return p.name; }).join(', ');
     return clean('🎅 *' + ev() + '*\n\n' +
