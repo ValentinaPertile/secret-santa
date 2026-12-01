@@ -4,7 +4,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var KEY = 'secret-santa-organizador-v1';
   var CITIES = [['221', 'La Plata'], ['264', 'San Juan'], ['261', 'Mendoza'], ['299', 'Neuquén']];
-  var st = { ev: 'Papá Noel secreto', budget: '', date: '', area: '221', people: [], excl: [], draw: null, sent: {}, mode: 'link', tipClosed: false };
+  var st = { ev: 'Papá Noel secreto', budget: '', place: 'San Juan', backedUp: false, area: '221', people: [], excl: [], draw: null, sent: {}, mode: 'link', tipClosed: false };
   try { var saved = JSON.parse(localStorage.getItem(KEY)); if (saved && typeof saved === 'object') Object.assign(st, saved); } catch (e) {}
   var save = function () { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
@@ -21,21 +21,27 @@
   }
   function clean(t) { return t.replace(/\n{3,}/g, '\n\n').trim(); }
   function ev() { return st.ev.trim() || 'Papá Noel secreto'; }
+  function place() { return (st.place || '').trim(); }
   function inviteText() {
     var names = st.people.map(function (p) { return p.name; }).join(', ');
-    return clean('🎅 *' + ev() + '*\n\n' +
+    return clean('🎅 *' + ev() + '*' + (place() ? ' · Navidad en ' + place() + ' ☀️' : '') + '\n\n' +
       (names ? '👥 Participan: ' + names + '\n' : '') + extras() +
       '\n\n📲 En estos días les llega por privado a quién le regalan. 🤫');
   }
-  var STORIES = [
-    'Este año Papá Noel se quedó sin duendes 🧝 y nos pidió una mano con los regalos. Y te eligió a vos para una misión especial.',
-    'El trineo de Papá Noel 🛷 pinchó una goma y no llega a repartir todo, así que nos pidió ayuda con los regalos de la familia.',
-    'Los renos de Papá Noel 🦌 se tomaron vacaciones y este año los regalos los repartimos nosotros.',
-    'Papá Noel revisó su lista 📜 y dice que te portaste tan bien que te nombró su ayudante oficial.'
-  ];
+  function stories() {
+    var pl = place();
+    return [
+      pl ? 'Papá Noel llegó a ' + pl + ' con 40 grados ☀️🥵 y se fue directo a la pileta, así que este año los regalos los repartimos nosotros.'
+         : 'Este año Papá Noel se quedó sin duendes 🧝 y nos pidió una mano con los regalos.',
+      'El trineo de Papá Noel 🛷 se quedó trabado en la cordillera' + (pl ? ' camino a ' + pl : '') + ', así que nos pidió ayuda con los regalos de la familia.',
+      'Los renos de Papá Noel 🦌 se tomaron vacaciones' + (pl === 'San Juan' ? ' en el dique de Ullum' : (pl ? ' en ' + pl : '')) + ', así que este año los regalos los repartimos nosotros.',
+      'Papá Noel revisó su lista 📜 y dice que te portaste tan bien que te nombró su ayudante oficial' + (pl ? ' para la Navidad en ' + pl : '') + '.'
+    ];
+  }
   function story(p) {
-    var i = st.draw.story && st.draw.story[p.id] != null ? st.draw.story[p.id] : p.id.charCodeAt(0) % STORIES.length;
-    return STORIES[i % STORIES.length];
+    var S = stories();
+    var i = st.draw.story && st.draw.story[p.id] != null ? st.draw.story[p.id] : p.id.charCodeAt(0) % S.length;
+    return S[i % S.length];
   }
   function personText(p) {
     var r = byId(st.draw.pairs[p.id]);
@@ -95,6 +101,9 @@
       }).join('');
       $('#spoil').innerHTML = st.people.map(function (p) { return '<li>' + esc(p.name) + ' → <b>' + esc(byId(st.draw.pairs[p.id]).name) + '</b></li>'; }).join('');
     }
+    $('#backupCard').hidden = !locked;
+    if (locked) $('#backupWa').href = waUrl('', '💾 Copia de seguridad del ' + ev() + ' (' + st.people.length + ' personas).\n\nSi se borra la app, tocá este link y vuelve todo, con el sorteo incluido:\n' + backupLink());
+    $('#backupDone').hidden = !st.backedUp;
     $('#installTip').hidden = st.tipClosed || window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
     save();
   }
@@ -103,7 +112,7 @@
   $('#area').innerHTML = CITIES.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + ' (' + c[0] + ')</option>'; }).join('');
   $('#pArea').innerHTML = $('#area').innerHTML;
   if (!CITIES.some(function (c) { return c[0] === st.area; })) st.area = '221';
-  ['ev', 'budget', 'area'].forEach(function (k) {
+  ['ev', 'budget', 'place', 'area'].forEach(function (k) {
     var el = $('#' + k); el.value = st[k];
     el.addEventListener(k === 'area' ? 'change' : 'input', function () {
       st[k] = el.value;
@@ -203,10 +212,10 @@
     if (!pairs) { err.textContent = 'Con esas exclusiones no hay forma de sortear. Quitá alguna y probá de nuevo.'; err.hidden = false; return; }
     err.hidden = true;
     var codes = {};
-    st.people.forEach(function (p) { codes[p.id] = AI.encode(p.name, byId(pairs[p.id]).name); });
+    st.people.forEach(function (p) { codes[p.id] = AI.encode(p.name, byId(pairs[p.id]).name, place()); });
     var order = []; while (order.length < st.people.length) order = order.concat([0, 1, 2, 3].sort(function () { return Math.random() - 0.5; }));
     var stories = {}; st.people.forEach(function (p, i) { stories[p.id] = order[i]; });
-    st.draw = { pairs: pairs, codes: codes, story: stories, at: Date.now() }; st.sent = {};
+    st.draw = { pairs: pairs, codes: codes, story: stories, at: Date.now() }; st.sent = {}; st.backedUp = false;
     render(); toast('¡Sorteo hecho!');
     $('#drawCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
@@ -225,6 +234,50 @@
   twoTap($('#undo'), 'Deshacer sorteo', '¿Seguro? Los links ya enviados siguen mostrando el resultado viejo. Tocá otra vez', function () { st.draw = null; st.sent = {}; render(); });
   twoTap($('#reset'), 'Empezar un sorteo nuevo (borra todo)', 'Tocá otra vez para borrar todo', function () {
     st.people = []; st.excl = []; st.draw = null; st.sent = {}; render(); toast('Listo, empezamos de cero');
+  });
+
+  /* ---------- copia de seguridad ---------- */
+  var appBase = new URL('./', location.href).href.split('#')[0];
+  function backupLink() {
+    var data = { v: 1, ev: st.ev, budget: st.budget, place: st.place, area: st.area, mode: st.mode,
+      people: st.people.map(function (p) { return [p.id, p.name, p.phone || '', p.area || '']; }),
+      excl: st.excl, sent: st.sent,
+      draw: st.draw ? { pairs: st.draw.pairs, story: st.draw.story, at: st.draw.at } : null };
+    return appBase + '#copia-' + AI.pack(JSON.stringify(data));
+  }
+  function readBackup(text) {
+    var m = /#copia-([A-Za-z0-9_-]+)/.exec(String(text || '')); if (!m) return null;
+    try { var d = JSON.parse(AI.unpack(m[1])); return d && d.v === 1 && Array.isArray(d.people) ? d : null; } catch (e) { return null; }
+  }
+  function applyBackup(d) {
+    st.ev = d.ev || st.ev; st.budget = d.budget || ''; st.place = d.place || ''; st.area = d.area || st.area; st.mode = d.mode || 'link';
+    st.people = d.people.map(function (a) { return { id: a[0], name: a[1], phone: a[2], raw: a[2], area: a[3] }; });
+    st.excl = d.excl || []; st.sent = d.sent || {};
+    st.draw = null;
+    if (d.draw && d.draw.pairs) {
+      var codes = {};
+      st.people.forEach(function (p) { var r = byId(d.draw.pairs[p.id]); if (r) codes[p.id] = AI.encode(p.name, r.name, place()); });
+      st.draw = { pairs: d.draw.pairs, codes: codes, story: d.draw.story || {}, at: d.draw.at };
+    }
+    st.backedUp = true;
+    ['ev', 'budget', 'place', 'area'].forEach(function (k) { $('#' + k).value = st[k]; });
+    render(); toast('¡Sorteo recuperado!');
+  }
+  $('#backupWa').addEventListener('click', function () { st.backedUp = true; setTimeout(render, 400); });
+  var pending = readBackup(location.hash);
+  if (pending) {
+    history.replaceState(null, '', location.pathname);
+    $('#restoreTxt').textContent = 'Encontré una copia del ' + (pending.ev || 'sorteo') + ' con ' + pending.people.length + ' personas' + (pending.draw ? ' y el sorteo ya hecho' : '') + '.';
+    $('#restoreBar').hidden = false;
+    $('#restoreYes').addEventListener('click', function () { applyBackup(pending); $('#restoreBar').hidden = true; });
+    $('#restoreNo').addEventListener('click', function () { $('#restoreBar').hidden = true; });
+  }
+  $('#openRestore').addEventListener('click', function () { $('#restoreIn').value = ''; $('#restoreErr').hidden = true; $('#dlgRestore').showModal(); });
+  $('#restoreCancel').addEventListener('click', function () { $('#dlgRestore').close(); });
+  $('#restoreOk').addEventListener('click', function () {
+    var d = readBackup($('#restoreIn').value);
+    if (!d) { $('#restoreErr').hidden = false; return; }
+    $('#dlgRestore').close(); applyBackup(d);
   });
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});

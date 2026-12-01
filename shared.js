@@ -5,30 +5,34 @@
   function mix(x, i, s) { return x ^ K[i % 16] ^ ((s * (i + 3)) & 255); }
   function sum(arr) { return arr.reduce(function (a, x) { return (a + x) & 255; }, 0); }
 
-  // Codifica {g: quien regala, r: a quien le regala} en un texto apto para URL.
-  // Es para que nadie lo lea "de casualidad"; no es cifrado fuerte.
-  function encode(g, r) {
-    var b = Array.from(new TextEncoder().encode(g + '\u001f' + r));
+  function pack(text) {
+    var b = Array.from(new TextEncoder().encode(text));
     var s = Math.floor(Math.random() * 256);
     var raw = [s, sum(b)].concat(b).map(function (x, i) { return i ? mix(x, i, s) : x; });
-    var bin = String.fromCharCode.apply(null, raw);
+    var bin = '';
+    for (var i = 0; i < raw.length; i++) bin += String.fromCharCode(raw[i]);
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
-  function decode(code) {
+  function unpack(code) {
     try {
       var t = String(code || '').trim().replace(/-/g, '+').replace(/_/g, '/');
       t += '='.repeat((4 - (t.length % 4)) % 4);
       var raw = Array.from(atob(t)).map(function (c) { return c.charCodeAt(0); });
-      if (raw.length < 4) return null;
+      if (raw.length < 3) return null;
       var s = raw[0];
       var b = raw.map(function (x, i) { return i ? mix(x, i, s) : x; });
       var body = b.slice(2);
       if (sum(body) !== b[1]) return null;
-      var txt = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(body));
-      var parts = txt.split('\u001f');
-      if (parts.length !== 2 || !parts[1]) return null;
-      return { g: parts[0], r: parts[1] };
+      return new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(body));
     } catch (e) { return null; }
+  }
+  // Link de cada familiar: quién regala, a quién y dónde. Ofuscado para que nadie lo lea "de casualidad"; no es cifrado fuerte.
+  function encode(g, r, p) { return pack(g + '\u001f' + r + (p ? '\u001f' + p : '')); }
+  function decode(code) {
+    var txt = unpack(code); if (!txt) return null;
+    var parts = txt.split('\u001f');
+    if (parts.length < 2 || parts.length > 3 || !parts[1]) return null;
+    return { g: parts[0], r: parts[1], p: parts[2] || '' };
   }
 
   // Lleva un número como lo guardás en la agenda al formato que pide WhatsApp: 549 + característica + número.
@@ -120,5 +124,5 @@
     return null;
   }
 
-  root.AI = { encode: encode, decode: decode, normPhone: normPhone, phoneOk: phoneOk, prettyPhone: prettyPhone, parseVcf: parseVcf, draw: draw };
+  root.AI = { encode: encode, decode: decode, pack: pack, unpack: unpack, normPhone: normPhone, phoneOk: phoneOk, prettyPhone: prettyPhone, parseVcf: parseVcf, draw: draw };
 })(typeof window !== 'undefined' ? window : globalThis);
