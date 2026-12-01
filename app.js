@@ -16,6 +16,7 @@
   var revealBase = new URL('ver.html', location.href).href.split('#')[0];
   function extras() {
     var l = [];
+    if ((st.place || '').trim()) l.push('📍 Navidad en ' + st.place.trim() + ' ☀️');
     if (st.budget.trim()) l.push('💰 Presupuesto: ' + st.budget.trim());
     return l.join('\n');
   }
@@ -24,18 +25,16 @@
   function place() { return (st.place || '').trim(); }
   function inviteText() {
     var names = st.people.map(function (p) { return p.name; }).join(', ');
-    return clean('🎅 *' + ev() + '*' + (place() ? ' · Navidad en ' + place() + ' ☀️' : '') + '\n\n' +
+    return clean('🎅 *' + ev() + '*\n\n' +
       (names ? '👥 Participan: ' + names + '\n' : '') + extras() +
       '\n\n📲 En estos días les llega por privado a quién le regalan. 🤫');
   }
   function stories() {
-    var pl = place();
     return [
-      pl ? 'Papá Noel llegó a ' + pl + ' con 40 grados ☀️🥵 y se fue directo a la pileta, así que este año los regalos los repartimos nosotros.'
-         : 'Este año Papá Noel se quedó sin duendes 🧝 y nos pidió una mano con los regalos.',
-      'El trineo de Papá Noel 🛷 se quedó trabado en la cordillera' + (pl ? ' camino a ' + pl : '') + ', así que nos pidió ayuda con los regalos de la familia.',
-      'Los renos de Papá Noel 🦌 se tomaron vacaciones' + (pl === 'San Juan' ? ' en el dique de Ullum' : (pl ? ' en ' + pl : '')) + ', así que este año los regalos los repartimos nosotros.',
-      'Papá Noel revisó su lista 📜 y dice que te portaste tan bien que te nombró su ayudante oficial' + (pl ? ' para la Navidad en ' + pl : '') + '.'
+      'Este año Papá Noel se quedó sin duendes 🧝 y nos pidió una mano con los regalos. Y te eligió a vos para una misión especial.',
+      'El trineo de Papá Noel 🛷 pinchó una goma y no llega a repartir todo, así que nos pidió ayuda con los regalos de la familia.',
+      'Los renos de Papá Noel 🦌 se tomaron vacaciones y este año los regalos los repartimos nosotros.',
+      'Papá Noel revisó su lista 📜 y dice que te portaste tan bien que te nombró su ayudante oficial.'
     ];
   }
   function story(p) {
