@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f5132">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Secret Santa">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Secret Santa</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1 id="title">Secret Santa</h1>
+    <p id="sub" class="sub">Tu panel para organizar el sorteo</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="installTip" class="note" hidden>
+    <b>Instalala en tu iPhone:</b> tocá <span aria-label="compartir">Compartir</span> en Safari → <b>Agregar a pantalla de inicio</b>. Así queda como app y tus datos no se borran.
+    <button class="link" id="closeTip" type="button">Entendido</button>
+  </div>
+
+  <section class="card">
+    <h2><span class="n">1</span> Datos</h2>
+    <label for="ev">Nombre del sorteo</label><input id="ev" maxlength="60" placeholder="Secret Santa familiar">
+    <label for="budget">Presupuesto</label><input id="budget" maxlength="40" placeholder="Ej: hasta $20.000">
+  </section>
+
+  <section class="card">
+    <h2><span class="n">2</span> Participantes <span class="count" id="count"></span></h2>
+    <div class="btnrow">
+      <label class="btn" for="vcf">📇 Importar contactos</label>
+      <input type="file" id="vcf" accept=".vcf,text/vcard,text/x-vcard,text/directory" multiple hidden>
+      <button class="btn ghost" id="openAdd" type="button">＋ Agregar a mano</button>
+    </div>
+    <details class="help"><summary>¿Cómo importo desde el iPhone?</summary>
+      <ol>
+        <li>Abrí <b>Contactos</b>, tocá <b>Listas</b> arriba a la izquierda y creá una lista (por ej. "Familia") con los que participan. También podés seleccionar varios contactos arrastrando con dos dedos.</li>
+        <li>Mantené apretada la lista (o la selección) → <b>Exportar</b> → <b>Guardar en Archivos</b>.</li>
+        <li>Volvé acá, tocá <b>Importar contactos</b> y elegí ese archivo .vcf. Después marcás a quiénes sumar.</li>
+      </ol>
+      <p>Con un solo contacto: abrilo → <b>Compartir contacto</b> → <b>Guardar en Archivos</b>. Según tu versión de iOS, los nombres de los botones pueden cambiar un poco.</p>
+    </details>
+    <ul class="people" id="people"></ul>
+    <label for="area" class="small-label">Si un número está guardado sin característica, es de:</label>
+    <select id="area" class="short"></select>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">3</span> Parejas y exclusiones</h2>
+    <p class="hint">Estas personas no se pueden tocar entre sí (en ninguna dirección).</p>
+    <div class="two">
+      <div><label for="xa">Persona</label><select id="xa"></select></div>
+      <div><label for="xb">No le toca a</label><select id="xb"></select></div>
+    </div>
+    <button class="btn" id="addX" type="button">Agregar exclusión</button>
+    <ul class="excl" id="excls"></ul>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">4</span> Aviso al grupo</h2>
+    <p class="hint">Opcional: un mensaje para el grupo familiar con las reglas.</p>
+    <div class="msg" id="invite"></div>
+    <div class="btnrow"><a class="btn wa" id="inviteWa" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="btn ghost" id="inviteCopy" type="button">Copiar</button></div>
+  </section>
+
+  <section class="card" id="drawCard">
+    <h2><span class="n">5</span> Sorteo</h2>
+    <div id="pre">
+      <p class="hint">Cuando estén todos, sorteá. Después, para cambiar la lista, hay que volver a sortear.</p>
+      <button class="btn big" id="doDraw" type="button">🎲 Sortear</button>
+      <p class="err" id="drawErr" hidden></p>
+    </div>
+    <div id="post" hidden>
+      <p class="label">¿Cómo les llega?</p>
+      <div class="seg" role="radiogroup" aria-label="Modo de envío">
+        <button type="button" role="radio" data-mode="link">🔗 Link secreto<small>Vos no ves el nombre</small></button>
+        <button type="button" role="radio" data-mode="direct">💬 Mensaje directo<small>El nombre va en el texto</small></button>
+      </div>
+      <div class="progress"><div id="bar"></div></div>
+      <p class="hint" id="progTxt"></p>
+      <ul class="send" id="send"></ul>
+      <details class="help"><summary>Ver todos los resultados (spoiler)</summary><ul class="spoil" id="spoil"></ul></details>
+      <div class="btnrow end"><button class="btn ghost" id="undo" type="button">Deshacer sorteo</button></div>
+    </div>
+  </section>
+
+  <p class="foot"><button class="link danger" id="reset" type="button">Empezar un sorteo nuevo (borra todo)</button></p>
+</main>
+
+<dialog id="dlgAdd">
+  <form id="addForm" method="dialog">
+    <h3 id="addTitle" tabindex="-1" autofocus>Agregar participante</h3>
+    <label for="pName">Nombre</label><input id="pName" autocomplete="name" maxlength="40" placeholder="Ej: Tía Marta">
+    <label for="pPhone">Celular</label><input id="pPhone" type="tel" autocomplete="tel" maxlength="24" placeholder="Ej: 221 555-1234">
+    <label for="pArea">Ciudad (si el número no tiene característica)</label><select id="pArea"></select>
+    <p class="hint" id="pPrev"></p>
+    <p class="err" id="addErr" hidden></p>
+    <div class="btnrow end"><button class="btn ghost" value="cancel" type="button" id="addCancel">Cancelar</button><button class="btn" id="addSave" type="submit">Guardar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgImp">
+  <div class="imp">
+    <h3 tabindex="-1" autofocus>Elegí quiénes participan</h3>
+    <input id="impSearch" type="search" placeholder="Buscar…">
+    <div class="btnrow"><button class="link" id="impAll" type="button">Marcar todos</button><button class="link" id="impNone" type="button">Ninguno</button></div>
+    <ul class="implist" id="impList"></ul>
+    <div class="btnrow end"><button class="btn ghost" id="impCancel" type="button">Cancelar</button><button class="btn" id="impOk" type="button">Agregar</button></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="shared.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
