@@ -28,10 +28,10 @@
       '\n\n📲 En estos días les llega por privado a quién le regalan. 🤫');
   }
   var STORIES = [
-    'Este año Santa se quedó sin duendes 🧝 y nos pidió una mano con los regalos. Y te eligió a vos para una misión especial.',
-    'El trineo de Santa 🛷 pinchó una goma y no llega a repartir todo, así que nos pidió ayuda con los regalos de la familia.',
-    'Los renos de Santa 🦌 se tomaron vacaciones y este año los regalos los repartimos nosotros.',
-    'Santa revisó su lista 📜 y dice que te portaste tan bien que te nombró su ayudante oficial.'
+    'Este año Papá Noel se quedó sin duendes 🧝 y nos pidió una mano con los regalos. Y te eligió a vos para una misión especial.',
+    'El trineo de Papá Noel 🛷 pinchó una goma y no llega a repartir todo, así que nos pidió ayuda con los regalos de la familia.',
+    'Los renos de Papá Noel 🦌 se tomaron vacaciones y este año los regalos los repartimos nosotros.',
+    'Papá Noel revisó su lista 📜 y dice que te portaste tan bien que te nombró su ayudante oficial.'
   ];
   function story(p) {
     var i = st.draw.story && st.draw.story[p.id] != null ? st.draw.story[p.id] : p.id.charCodeAt(0) % STORIES.length;
