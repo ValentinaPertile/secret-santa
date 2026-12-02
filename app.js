@@ -14,42 +14,49 @@
 
   /* ---------- mensajes ---------- */
   var revealBase = new URL('ver.html', location.href).href.split('#')[0];
-  function extras() {
-    var l = [];
-    if ((st.place || '').trim()) l.push('📍 Navidad en ' + st.place.trim() + ' ☀️');
-    if (st.budget.trim()) l.push('💰 Presupuesto: ' + st.budget.trim());
-    return l.join('\n');
-  }
-  function clean(t) { return t.replace(/\n{3,}/g, '\n\n').trim(); }
+  function clean(t) { return t.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(); }
   function ev() { return st.ev.trim() || 'Papá Noel secreto'; }
   function place() { return (st.place || '').trim(); }
-  function inviteText() {
-    var names = st.people.map(function (p) { return p.name; }).join(', ');
-    return clean('🎅 *' + ev() + '*\n\n' +
-      (names ? '👥 Participan: ' + names + '\n' : '') + extras() +
-      '\n\n📲 En estos días les llega por privado a quién le regalan. 🤫');
+
+  // Textos que se pueden editar. Las palabras entre llaves se reemplazan solas.
+  var DEF = {
+    link: '🎅 ¡Hola {nombre}!\n\n{historia}\n\n👉 Tocá acá para ver a quién le regalás en el *{sorteo}*:\n{link}\n\n📍 Navidad en {lugar} ☀️\n💰 Presupuesto: {presupuesto}\n\n🤫 ¡Es secreto!',
+    direct: '🎅 ¡Hola {nombre}!\n\n{historia}\n\nEn el *{sorteo}* te toca regalarle a:\n\n🎁 *{regalo}*\n\n📍 Navidad en {lugar} ☀️\n💰 Presupuesto: {presupuesto}\n\n🤫 ¡Es secreto!',
+    invite: '🎅 *{sorteo}*\n\n👥 Participan: {participantes}\n📍 Navidad en {lugar} ☀️\n💰 Presupuesto: {presupuesto}\n\n📲 En estos días les llega por privado a quién le regalan. 🤫',
+    stories: 'Este año Papá Noel se quedó sin duendes 🧝 y nos pidió una mano con los regalos. Y te eligió a vos para una misión especial.\n' +
+      'El trineo de Papá Noel 🛷 pinchó una goma y no llega a repartir todo, así que nos pidió ayuda con los regalos de la familia.\n' +
+      'Los renos de Papá Noel 🦌 se tomaron vacaciones y este año los regalos los repartimos nosotros.\n' +
+      'Papá Noel revisó su lista 📜 y dice que te portaste tan bien que te nombró su ayudante oficial.'
+  };
+  st.tpl = Object.assign({}, DEF, st.tpl || {});
+  // Una línea con un dato vacío (ej. sin presupuesto) no se manda.
+  function fill(tpl, vals) {
+    return clean(String(tpl).split('\n').filter(function (line) {
+      var m = line.match(/\{(\w+)\}/g) || [];
+      return !m.some(function (t) { var k = t.slice(1, -1); return k in vals && !String(vals[k]).trim(); });
+    }).map(function (line) {
+      return line.replace(/\{(\w+)\}/g, function (t, k) { return k in vals ? vals[k] : t; });
+    }).join('\n'));
   }
   function stories() {
-    return [
-      'Este año Papá Noel se quedó sin duendes 🧝 y nos pidió una mano con los regalos. Y te eligió a vos para una misión especial.',
-      'El trineo de Papá Noel 🛷 pinchó una goma y no llega a repartir todo, así que nos pidió ayuda con los regalos de la familia.',
-      'Los renos de Papá Noel 🦌 se tomaron vacaciones y este año los regalos los repartimos nosotros.',
-      'Papá Noel revisó su lista 📜 y dice que te portaste tan bien que te nombró su ayudante oficial.'
-    ];
+    var S = String(st.tpl.stories || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    return S.length ? S : [''];
   }
   function story(p) {
     var S = stories();
-    var i = st.draw.story && st.draw.story[p.id] != null ? st.draw.story[p.id] : p.id.charCodeAt(0) % S.length;
+    var i = st.draw && st.draw.story && st.draw.story[p.id] != null ? st.draw.story[p.id] : p.id.charCodeAt(0);
     return S[i % S.length];
   }
-  function personText(p) {
-    var r = byId(st.draw.pairs[p.id]);
-    var head = '🎅 ¡Hola ' + firstName(p.name) + '!\n\n' + story(p) + '\n\n';
-    var tail = '\n\n' + extras() + '\n\n🤫 ¡Es secreto!';
-    if (st.mode === 'direct') {
-      return clean(head + 'En el *' + ev() + '* te toca regalarle a:\n\n🎁 *' + r.name.toUpperCase() + '*' + tail);
-    }
-    return clean(head + '👉 Tocá acá para ver a quién le regalás en el *' + ev() + '*:\n' + revealBase + '#' + st.draw.codes[p.id] + tail);
+  function baseVals() { return { sorteo: ev(), lugar: place(), presupuesto: st.budget.trim() }; }
+  function inviteText() {
+    var v = baseVals(); v.participantes = st.people.map(function (p) { return p.name; }).join(', ');
+    return fill(st.tpl.invite, v);
+  }
+  function personText(p, mode) {
+    var r = byId(st.draw.pairs[p.id]), v = baseVals();
+    v.nombre = firstName(p.name); v.historia = story(p); v.regalo = r.name;
+    v.link = revealBase + '#' + st.draw.codes[p.id];
+    return fill((mode || st.mode) === 'direct' ? st.tpl.direct : st.tpl.link, v);
   }
   function waUrl(phone, text) { return 'https://wa.me/' + (phone || '') + '?text=' + encodeURIComponent(text); }
   function copy(text) {
@@ -103,6 +110,7 @@
     $('#backupCard').hidden = !locked;
     if (locked) $('#backupWa').href = waUrl('', '💾 Copia de seguridad del ' + ev() + ' (' + st.people.length + ' personas).\n\nSi se borra la app, tocá este link y vuelve todo, con el sorteo incluido:\n' + backupLink());
     $('#backupDone').hidden = !st.backedUp;
+    if (curTab) tplPreview();
     $('#installTip').hidden = st.tipClosed || window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
     save();
   }
@@ -235,12 +243,62 @@
     st.people = []; st.excl = []; st.draw = null; st.sent = {}; render(); toast('Listo, empezamos de cero');
   });
 
+  /* ---------- editar mensajes ---------- */
+  var LABEL = { nombre: 'Nombre', historia: 'Historia', link: 'Link', regalo: 'A quién le regala', sorteo: 'Nombre del sorteo', lugar: 'Lugar', presupuesto: 'Presupuesto', participantes: 'Participantes' };
+  var TABS = {
+    link: { chips: ['nombre', 'historia', 'link', 'sorteo', 'lugar', 'presupuesto'], need: 'link', help: 'El mensaje cuando elegís mandar el link secreto. Tocá un botón de abajo para sumar un dato donde está el cursor.' },
+    direct: { chips: ['nombre', 'historia', 'regalo', 'sorteo', 'lugar', 'presupuesto'], need: 'regalo', help: 'El mensaje cuando elegís mandar el nombre directo en el WhatsApp.' },
+    invite: { chips: ['sorteo', 'participantes', 'lugar', 'presupuesto'], help: 'El aviso para el grupo familiar.' },
+    stories: { chips: [], help: 'Una historia por renglón. Al sortear, a cada persona le toca una distinta. Podés agregar, borrar o cambiar las que quieras.' }
+  };
+  var curTab = 'link';
+  function sampleVals() {
+    var p = st.draw && st.people[0], r = p && byId(st.draw.pairs[p.id]);
+    var v = baseVals();
+    v.nombre = p ? firstName(p.name) : 'Abuela';
+    v.historia = p ? story(p) : stories()[0];
+    v.regalo = r ? r.name : 'Tío Juan';
+    v.link = revealBase + (p ? '#' + st.draw.codes[p.id] : '#…');
+    v.participantes = st.people.map(function (x) { return x.name; }).join(', ') || 'Abuela, Tío Juan, Marta';
+    return v;
+  }
+  function tplPreview() {
+    var t = st.tpl[curTab], v = sampleVals();
+    $('#tplPrev').textContent = curTab === 'stories' ? stories().map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n\n') : (fill(t, v) || '(vacío)');
+    var need = TABS[curTab].need, w = $('#tplWarn');
+    if (need && String(t).indexOf('{' + need + '}') < 0) { w.textContent = 'Ojo: falta {' + need + '}. Sin eso no van a saber a quién le regalan. Tocá "' + LABEL[need] + '" para sumarlo.'; w.hidden = false; }
+    else w.hidden = true;
+  }
+  function showTab(t) {
+    curTab = t;
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.setAttribute('aria-selected', String(b.dataset.t === t)); });
+    $('#tplHelp').textContent = TABS[t].help;
+    $('#tpl').value = st.tpl[t];
+    $('#chips').innerHTML = TABS[t].chips.map(function (k) { return '<button type="button" data-k="' + k + '">＋ ' + LABEL[k] + '</button>'; }).join('');
+    tplPreview();
+  }
+  document.querySelector('.tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-t]'); if (b) showTab(b.dataset.t); });
+  $('#tpl').addEventListener('input', function () { st.tpl[curTab] = this.value; render(); tplPreview(); });
+  $('#chips').addEventListener('mousedown', function (e) { e.preventDefault(); });
+  $('#chips').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-k]'); if (!b) return;
+    var ta = $('#tpl'), tok = '{' + b.dataset.k + '}';
+    var a = ta.selectionStart == null ? ta.value.length : ta.selectionStart, z = ta.selectionEnd == null ? a : ta.selectionEnd;
+    ta.value = ta.value.slice(0, a) + tok + ta.value.slice(z);
+    ta.focus(); ta.selectionStart = ta.selectionEnd = a + tok.length;
+    st.tpl[curTab] = ta.value; render(); tplPreview();
+  });
+  twoTap($('#tplReset'), 'Volver al texto original', 'Tocá otra vez para volver al original', function () {
+    st.tpl[curTab] = DEF[curTab]; showTab(curTab); render(); toast('Listo, volvió el texto original');
+  });
+  showTab('link');
+
   /* ---------- copia de seguridad ---------- */
   var appBase = new URL('./', location.href).href.split('#')[0];
   function backupLink() {
     var data = { v: 1, ev: st.ev, budget: st.budget, place: st.place, area: st.area, mode: st.mode,
       people: st.people.map(function (p) { return [p.id, p.name, p.phone || '', p.area || '']; }),
-      excl: st.excl, sent: st.sent,
+      excl: st.excl, sent: st.sent, tpl: st.tpl,
       draw: st.draw ? { pairs: st.draw.pairs, story: st.draw.story, at: st.draw.at } : null };
     return appBase + '#copia-' + AI.pack(JSON.stringify(data));
   }
@@ -252,6 +310,7 @@
     st.ev = d.ev || st.ev; st.budget = d.budget || ''; st.place = d.place || ''; st.area = d.area || st.area; st.mode = d.mode || 'link';
     st.people = d.people.map(function (a) { return { id: a[0], name: a[1], phone: a[2], raw: a[2], area: a[3] }; });
     st.excl = d.excl || []; st.sent = d.sent || {};
+    st.tpl = Object.assign({}, DEF, d.tpl || {}); if (curTab) showTab(curTab);
     st.draw = null;
     if (d.draw && d.draw.pairs) {
       var codes = {};

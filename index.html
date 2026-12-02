@@ -80,6 +80,24 @@
     <div class="btnrow"><a class="btn wa" id="inviteWa" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="btn ghost" id="inviteCopy" type="button">Copiar</button></div>
   </section>
 
+  <section class="card" id="editCard">
+    <h2>✏️ Mensajes</h2>
+    <p class="hint">Cambiá los textos como quieras. Las palabras entre llaves, como <b>{nombre}</b>, se completan solas para cada persona.</p>
+    <div class="tabs" role="tablist" aria-label="Qué mensaje editar">
+      <button type="button" role="tab" data-t="link">🔗 Con link</button>
+      <button type="button" role="tab" data-t="direct">💬 Directo</button>
+      <button type="button" role="tab" data-t="invite">👥 Aviso al grupo</button>
+      <button type="button" role="tab" data-t="stories">📖 Historias</button>
+    </div>
+    <p class="hint" id="tplHelp"></p>
+    <textarea id="tpl" rows="11" aria-label="Texto del mensaje"></textarea>
+    <div class="chips" id="chips"></div>
+    <p class="err" id="tplWarn" hidden></p>
+    <p class="label" style="margin-top:14px">Así le llega:</p>
+    <div class="msg" id="tplPrev"></div>
+    <div class="btnrow end"><button class="btn ghost sm" id="tplReset" type="button">Volver al texto original</button></div>
+  </section>
+
   <section class="card" id="drawCard">
     <h2><span class="n">5</span> Sorteo</h2>
     <div id="pre">
