@@ -20,15 +20,20 @@
 
   // Textos que se pueden editar. Las palabras entre llaves se reemplazan solas.
   var DEF = {
-    link: '🎅 ¡Hola {nombre}!\n\n{historia}\n\n👉 Tocá acá para ver a quién le regalás en el *{sorteo}*:\n{link}\n\n📍 Navidad en {lugar} ☀️\n💰 Presupuesto: {presupuesto}\n\n🤫 ¡Es secreto!',
-    direct: '🎅 ¡Hola {nombre}!\n\n{historia}\n\nEn el *{sorteo}* te toca regalarle a:\n\n🎁 *{regalo}*\n\n📍 Navidad en {lugar} ☀️\n💰 Presupuesto: {presupuesto}\n\n🤫 ¡Es secreto!',
+    link: '🎅 ¡Hola {nombre}!\n\n{historia}\n\n👉 Tocá acá para ver a quién le regalás en el *{sorteo}*:\n{link}\n\n📍 Navidad en {lugar} ☀️\n💰 Presupuesto: {presupuesto}\n🎁 Los regalos se abren en Nochebuena, después del brindis 🥂\n✍️ En el paquete poné el nombre de quien lo recibe, ¡no el tuyo!\n\n🙏 Cuando lo abras, respondeme este mensaje así sé que pudiste ver el nombre.\n\n🤫 ¡Es secreto!\n\n🎄 ¡Gracias por sumarte! Nos vemos en Navidad.',
+    direct: '🎅 ¡Hola {nombre}!\n\n{historia}\n\nEn el *{sorteo}* te toca regalarle a:\n\n🎁 *{regalo}*\n\n📍 Navidad en {lugar} ☀️\n💰 Presupuesto: {presupuesto}\n🎁 Los regalos se abren en Nochebuena, después del brindis 🥂\n✍️ En el paquete poné el nombre de quien lo recibe, ¡no el tuyo!\n\n🙏 Respondeme este mensaje así sé que te llegó.\n\n🤫 ¡Es secreto!\n\n🎄 ¡Gracias por sumarte! Nos vemos en Navidad.',
     invite: '🎅 *{sorteo}*\n\n👥 Participan: {participantes}\n📍 Navidad en {lugar} ☀️\n💰 Presupuesto: {presupuesto}\n\n📲 En estos días les llega por privado a quién le regalan. 🤫',
     stories: 'Este año Papá Noel se quedó sin duendes 🧝 y nos pidió una mano con los regalos. Y te eligió a vos para una misión especial.\n' +
       'El trineo de Papá Noel 🛷 pinchó una goma y no llega a repartir todo, así que nos pidió ayuda con los regalos de la familia.\n' +
       'Los renos de Papá Noel 🦌 se tomaron vacaciones y este año los regalos los repartimos nosotros.\n' +
       'Papá Noel revisó su lista 📜 y dice que te portaste tan bien que te nombró su ayudante oficial.'
   };
+  var OLD_DEF = {
+    link: '🎅 ¡Hola {nombre}!\n\n{historia}\n\n👉 Tocá acá para ver a quién le regalás en el *{sorteo}*:\n{link}\n\n📍 Navidad en {lugar} ☀️\n💰 Presupuesto: {presupuesto}\n\n🤫 ¡Es secreto!',
+    direct: '🎅 ¡Hola {nombre}!\n\n{historia}\n\nEn el *{sorteo}* te toca regalarle a:\n\n🎁 *{regalo}*\n\n📍 Navidad en {lugar} ☀️\n💰 Presupuesto: {presupuesto}\n\n🤫 ¡Es secreto!'
+  };
   st.tpl = Object.assign({}, DEF, st.tpl || {});
+  ['link', 'direct'].forEach(function (k) { if (st.tpl[k] === OLD_DEF[k]) st.tpl[k] = DEF[k]; });
   // Una línea con un dato vacío (ej. sin presupuesto) no se manda.
   function fill(tpl, vals) {
     return clean(String(tpl).split('\n').filter(function (line) {

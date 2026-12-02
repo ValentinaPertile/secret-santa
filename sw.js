@@ -1,5 +1,5 @@
 // Guarda la app para que abra rápido y sin señal. Siempre intenta primero la versión nueva.
-const CACHE = 'secret-santa-v4';
+const CACHE = 'secret-santa-v5';
 const FILES = ['./', 'index.html', 'ver.html', 'style.css', 'app.js', 'shared.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
