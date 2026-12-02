@@ -48,6 +48,7 @@
       <label class="btn" for="vcf">📇 Importar contactos</label>
       <input type="file" id="vcf" accept=".vcf,text/vcard,text/x-vcard,text/directory" multiple hidden>
       <button class="btn ghost" id="openAdd" type="button">＋ Agregar a mano</button>
+      <button class="btn ghost" id="openBulk" type="button">📝 Agregar varios de una</button>
     </div>
     <details class="help"><summary>¿Cómo importo desde el iPhone?</summary>
       <ol>
@@ -142,6 +143,13 @@
     <p class="err" id="addErr" hidden></p>
     <div class="btnrow end"><button class="btn ghost" value="cancel" type="button" id="addCancel">Cancelar</button><button class="btn" id="addSave" type="submit">Guardar</button></div>
   </form>
+</dialog>
+
+<dialog id="dlgBulk">
+  <h3 tabindex="-1" autofocus>Agregar varios de una</h3>
+  <p class="hint">Escribí un nombre por renglón. Si querés, poné el celular al lado.</p>
+  <textarea id="bulkIn" rows="8" placeholder="Abuela&#10;Tío Juan 264 412-3456&#10;Marta&#10;Pedro 261 512-3456"></textarea>
+  <div class="btnrow end"><button class="btn ghost" id="bulkCancel" type="button">Cancelar</button><button class="btn" id="bulkOk" type="button">Agregar</button></div>
 </dialog>
 
 <dialog id="dlgImp">

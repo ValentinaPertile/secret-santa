@@ -6,7 +6,15 @@
   var CITIES = [['221', 'La Plata'], ['264', 'San Juan'], ['261', 'Mendoza'], ['299', 'Neuquén']];
   var st = { ev: 'Papá Noel secreto', budget: '', place: 'San Juan', backedUp: false, area: '221', people: [], excl: [], draw: null, sent: {}, mode: 'link', tipClosed: false };
   try { var saved = JSON.parse(localStorage.getItem(KEY)); if (saved && typeof saved === 'object') Object.assign(st, saved); } catch (e) {}
-  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+  var SAFE = KEY + '-ultima-lista';
+  var save = function () {
+    try {
+      var j = JSON.stringify(st);
+      localStorage.setItem(KEY, j);
+      if (st.people.length) localStorage.setItem(SAFE, j);
+    } catch (e) {}
+  };
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
   var byId = function (id) { return st.people.find(function (p) { return p.id === id; }); };
   var toast = function (t) { var el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(function () { el.classList.remove('on'); }, 2000); };
@@ -114,8 +122,8 @@
       }).join('');
       $('#spoil').innerHTML = st.people.map(function (p) { return '<li>' + esc(p.name) + ' → <b>' + esc(byId(st.draw.pairs[p.id]).name) + '</b></li>'; }).join('');
     }
-    $('#backupCard').hidden = !locked;
-    if (locked) $('#backupWa').href = waUrl('', '💾 Copia de seguridad del ' + ev() + ' (' + st.people.length + ' personas).\n\nSi se borra la app, tocá este link y vuelve todo, con el sorteo incluido:\n' + backupLink());
+    $('#backupCard').hidden = !st.people.length;
+    if (st.people.length) $('#backupWa').href = waUrl('', '💾 Copia de seguridad del ' + ev() + ' (' + st.people.length + ' personas).\n\nSi se borra la app, tocá este link y vuelve todo, con todo lo que cargaste:\n' + backupLink());
     $('#backupDone').hidden = !st.backedUp;
     if (curTab) tplPreview();
     $('#installTip').hidden = st.tipClosed || window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -264,8 +272,8 @@
     });
   }
   twoTap($('#undo'), 'Deshacer sorteo', '¿Seguro? Los links ya enviados siguen mostrando el resultado viejo. Tocá otra vez', function () { st.draw = null; st.sent = {}; render(); });
-  twoTap($('#reset'), 'Empezar un sorteo nuevo (borra todo)', 'Tocá otra vez para borrar todo', function () {
-    st.people = []; st.excl = []; st.draw = null; st.sent = {}; render(); toast('Listo, empezamos de cero');
+  twoTap($('#reset'), 'Empezar un sorteo nuevo (borra todo)', '⚠️ Se borran todas las personas. Tocá otra vez para confirmar', function () {
+    st.people = []; st.excl = []; st.draw = null; st.sent = {}; render(); toast('Listo, empezamos de cero'); offerSafe();
   });
 
   /* ---------- editar mensajes ---------- */
@@ -347,6 +355,19 @@
     render(); toast('¡Sorteo recuperado!');
   }
   $('#backupWa').addEventListener('click', function () { st.backedUp = true; setTimeout(render, 400); });
+  function offerSafe() {
+    if (st.people.length) return;
+    var snap = null; try { snap = JSON.parse(localStorage.getItem(SAFE)); } catch (e) {}
+    if (!snap || !snap.people || !snap.people.length) return;
+    $('#restoreTxt').textContent = 'Encontré tu última lista guardada: ' + snap.people.length + ' personas' + (snap.draw ? ', con el sorteo hecho' : '') + '. ¿La recuperás?';
+    $('#restoreBar').hidden = false;
+    $('#restoreYes').onclick = function () {
+      Object.assign(st, snap); st.tpl = Object.assign({}, DEF, snap.tpl || {});
+      ['ev', 'budget', 'place', 'area'].forEach(function (k) { $('#' + k).value = st[k] || ''; });
+      showTab(curTab); $('#restoreBar').hidden = true; render(); toast('¡Lista recuperada!');
+    };
+    $('#restoreNo').onclick = function () { $('#restoreBar').hidden = true; };
+  }
   var pending = readBackup(location.hash);
   if (pending) {
     history.replaceState(null, '', location.pathname);
@@ -363,6 +384,25 @@
     $('#dlgRestore').close(); applyBackup(d);
   });
 
+  /* ---------- cargar varios de una ---------- */
+  $('#openBulk').addEventListener('click', function () { $('#bulkIn').value = ''; $('#dlgBulk').showModal(); });
+  $('#bulkCancel').addEventListener('click', function () { $('#dlgBulk').close(); });
+  $('#bulkOk').addEventListener('click', function () {
+    var added = 0, skipped = [];
+    $('#bulkIn').value.split('\n').forEach(function (line) {
+      line = line.trim(); if (!line) return;
+      var m = /^(.*?)[\s,;:–-]*(\+?[\d][\d\s().-]{5,})$/.exec(line);
+      var name = (m ? m[1] : line).trim(), raw = m ? m[2].trim() : '';
+      if (!name) return;
+      if (st.people.some(function (p) { return p.name.toLowerCase() === name.toLowerCase(); })) { skipped.push(name); return; }
+      st.people.push({ id: uid(), name: name, raw: raw, phone: AI.normPhone(raw, st.area), area: '' });
+      added++;
+    });
+    $('#dlgBulk').close(); render();
+    toast(added ? 'Agregaste ' + added + (skipped.length ? ' (ya estaban: ' + skipped.join(', ') + ')' : '') : 'No agregaste a nadie nuevo');
+  });
+
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   render();
+  if (!pending) offerSafe();
 })();
