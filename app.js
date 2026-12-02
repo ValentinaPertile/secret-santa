@@ -43,6 +43,7 @@
     return S.length ? S : [''];
   }
   function story(p) {
+    if (p.story) return p.story;
     var S = stories();
     var i = st.draw && st.draw.story && st.draw.story[p.id] != null ? st.draw.story[p.id] : p.id.charCodeAt(0);
     return S[i % S.length];
@@ -74,8 +75,9 @@
 
     $('#people').innerHTML = st.people.length ? st.people.map(function (p) {
       var ph = p.phone ? (AI.phoneOk(p.phone) ? '<small>' + esc(AI.prettyPhone(p.phone)) + '</small>' : '<small class="bad">Revisá el número (tocá ✎): ' + esc(p.raw || p.phone) + '</small>') : '<small>Sin número (elegís el chat al enviar)</small>';
+      if (p.story) ph += '<small>📖 Historia elegida</small>';
       return '<li><div class="who"><b>' + esc(p.name) + '</b>' + ph + '</div>' +
-        '<button class="iconbtn" type="button" data-edit="' + esc(p.id) + '" aria-label="Editar ' + esc(p.name) + '"' + (locked ? ' disabled' : '') + '>✎</button>' +
+        '<button class="iconbtn" type="button" data-edit="' + esc(p.id) + '" aria-label="Editar ' + esc(p.name) + '">✎</button>' +
         '<button class="iconbtn" type="button" data-del="' + esc(p.id) + '" aria-label="Quitar ' + esc(p.name) + '"' + (locked ? ' disabled' : '') + '>✕</button></li>';
     }).join('') : '<li class="empty">Todavía no hay nadie. Importá tus contactos o agregalos a mano.</li>';
 
@@ -135,8 +137,26 @@
     editing = p ? p.id : null;
     $('#addTitle').textContent = p ? 'Editar participante' : 'Agregar participante';
     $('#pName').value = p ? p.name : ''; $('#pPhone').value = p ? (p.raw || p.phone) : ''; $('#pArea').value = (p && p.area) || st.area;
+    var locked = !!st.draw && !!p;
+    ['#pName', '#pPhone', '#pArea'].forEach(function (x) { $(x).disabled = locked; });
+    $('#lockNote').hidden = !locked;
+    var S = stories(), cur = p && p.story ? p.story : '';
+    $('#pStory').innerHTML = '<option value="">🎲 Al azar (una de la lista)</option>' +
+      S.map(function (x, i) { return '<option value="' + i + '">' + esc(x.length > 60 ? x.slice(0, 58) + '…' : x) + '</option>'; }).join('') +
+      '<option value="custom">✏️ Escribir una especial</option>';
+    var idx = S.indexOf(cur);
+    $('#pStory').value = !cur ? '' : (idx >= 0 ? String(idx) : 'custom');
+    $('#pStoryTxt').value = idx < 0 ? cur : '';
+    $('#pStoryTxt').hidden = $('#pStory').value !== 'custom';
     $('#addErr').hidden = true; prev();
-    $('#dlgAdd').showModal(); setTimeout(function () { $('#pName').focus(); }, 50);
+    $('#dlgAdd').showModal(); if (!locked) setTimeout(function () { $('#pName').focus(); }, 50);
+  }
+  $('#pStory').addEventListener('change', function () { var c = this.value === 'custom'; $('#pStoryTxt').hidden = !c; if (c) $('#pStoryTxt').focus(); });
+  function chosenStory() {
+    var v = $('#pStory').value;
+    if (v === 'custom') return $('#pStoryTxt').value.trim();
+    if (v === '') return '';
+    return stories()[+v] || '';
   }
   function prev() {
     var raw = $('#pPhone').value.trim(); if (!raw) { $('#pPrev').textContent = 'Si no ponés número, al enviar elegís el chat vos.'; return; }
@@ -153,8 +173,8 @@
     var clash = st.people.find(function (p) { return p.id !== editing && p.name.toLowerCase() === name.toLowerCase(); });
     if (clash) { err.textContent = 'Ya hay alguien con ese nombre. Sumale una inicial o apodo.'; err.hidden = false; return; }
     var area = $('#pArea').value, phone = AI.normPhone(raw, area);
-    if (editing) { var p = byId(editing); p.name = name; p.raw = raw; p.phone = phone; p.area = area; }
-    else st.people.push({ id: uid(), name: name, raw: raw, phone: phone, area: area });
+    if (editing) { var p = byId(editing); p.story = chosenStory(); if (!st.draw) { p.name = name; p.raw = raw; p.phone = phone; p.area = area; } }
+    else st.people.push({ id: uid(), name: name, raw: raw, phone: phone, area: area, story: chosenStory() });
     $('#dlgAdd').close(); render(); toast(editing ? 'Guardado' : 'Agregado');
   });
   $('#people').addEventListener('click', function (e) {
@@ -297,7 +317,7 @@
   var appBase = new URL('./', location.href).href.split('#')[0];
   function backupLink() {
     var data = { v: 1, ev: st.ev, budget: st.budget, place: st.place, area: st.area, mode: st.mode,
-      people: st.people.map(function (p) { return [p.id, p.name, p.phone || '', p.area || '']; }),
+      people: st.people.map(function (p) { return [p.id, p.name, p.phone || '', p.area || '', p.story || '']; }),
       excl: st.excl, sent: st.sent, tpl: st.tpl,
       draw: st.draw ? { pairs: st.draw.pairs, story: st.draw.story, at: st.draw.at } : null };
     return appBase + '#copia-' + AI.pack(JSON.stringify(data));
@@ -308,7 +328,7 @@
   }
   function applyBackup(d) {
     st.ev = d.ev || st.ev; st.budget = d.budget || ''; st.place = d.place || ''; st.area = d.area || st.area; st.mode = d.mode || 'link';
-    st.people = d.people.map(function (a) { return { id: a[0], name: a[1], phone: a[2], raw: a[2], area: a[3] }; });
+    st.people = d.people.map(function (a) { return { id: a[0], name: a[1], phone: a[2], raw: a[2], area: a[3], story: a[4] || '' }; });
     st.excl = d.excl || []; st.sent = d.sent || {};
     st.tpl = Object.assign({}, DEF, d.tpl || {}); if (curTab) showTab(curTab);
     st.draw = null;

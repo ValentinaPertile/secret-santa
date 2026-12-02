@@ -136,6 +136,9 @@
     <label for="pPhone">Celular</label><input id="pPhone" type="tel" autocomplete="tel" maxlength="24" placeholder="Ej: 221 555-1234">
     <label for="pArea">Ciudad (si el número no tiene característica)</label><select id="pArea"></select>
     <p class="hint" id="pPrev"></p>
+    <label for="pStory">📖 Historia del mensaje</label><select id="pStory"></select>
+    <textarea id="pStoryTxt" rows="3" placeholder="Escribí una historia especial para esta persona" hidden style="min-height:90px;margin-top:8px"></textarea>
+    <p class="hint" id="lockNote" hidden style="margin-top:8px">El sorteo ya está hecho: acá solo podés cambiar la historia.</p>
     <p class="err" id="addErr" hidden></p>
     <div class="btnrow end"><button class="btn ghost" value="cancel" type="button" id="addCancel">Cancelar</button><button class="btn" id="addSave" type="submit">Guardar</button></div>
   </form>
