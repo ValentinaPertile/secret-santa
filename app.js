@@ -55,6 +55,18 @@
     var S = String(st.tpl.stories || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
     return S.length ? S : [''];
   }
+  // Reparte las historias: todas salen antes de que alguna se repita, en orden al azar.
+  function dealStories() {
+    var n = stories().length, order = [], out = {}, idx;
+    var who = st.people.filter(function (p) { return !p.story; });
+    while (order.length < who.length) {
+      idx = []; for (var i = 0; i < n; i++) idx.push(i);
+      for (var j = idx.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = idx[j]; idx[j] = idx[k]; idx[k] = t; }
+      order = order.concat(idx);
+    }
+    who.forEach(function (p, i) { out[p.id] = order[i]; });
+    return out;
+  }
   function story(p) {
     if (p.story) return p.story;
     var S = stories();
@@ -253,11 +265,13 @@
     err.hidden = true;
     var codes = {};
     st.people.forEach(function (p) { codes[p.id] = AI.encode(p.name, byId(pairs[p.id]).name, place()); });
-    var order = []; while (order.length < st.people.length) order = order.concat([0, 1, 2, 3].sort(function () { return Math.random() - 0.5; }));
-    var stories = {}; st.people.forEach(function (p, i) { stories[p.id] = order[i]; });
-    st.draw = { pairs: pairs, codes: codes, story: stories, at: Date.now() }; st.sent = {}; st.backedUp = false;
+    st.draw = { pairs: pairs, codes: codes, story: dealStories(), at: Date.now() }; st.sent = {}; st.backedUp = false;
     render(); toast('¡Sorteo hecho!');
     $('#drawCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('#reStory').addEventListener('click', function () {
+    st.draw.story = dealStories(); render();
+    toast('Listo: ' + Math.min(stories().length, st.people.length) + ' historias distintas repartidas');
   });
   document.querySelector('.seg').addEventListener('click', function (e) { var b = e.target.closest('[data-mode]'); if (b) { st.mode = b.dataset.mode; render(); } });
   $('#send').addEventListener('click', function (e) {
